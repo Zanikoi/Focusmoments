@@ -1,0 +1,20 @@
+SITE FOCUS MOMENTS FOTOGRAFIA
+
+ESTRUTURA DAS PASTAS (máximo 2 álbuns)
+  fotos/Album 1/   <- fotos do primeiro álbum
+  fotos/Album 2/   <- fotos do segundo álbum
+O nome da pasta aparece no site como nome do álbum. Pode renomear (ex.: "Final 03-12").
+
+ADICIONAR OU EXCLUIR FOTOS
+Coloque ou apague fotos (.jpg, .png, .webp) dentro de uma das pastas. Toda foto aparece com marca d'água.
+Para trocar de álbum, apague as fotos da pasta e coloque as novas.
+
+DEPOIS DE MEXER NAS FOTOS
+Opção A (Windows): dê dois cliques em ATUALIZAR.bat (precisa do Python instalado).
+Opção B: rode "python3 atualizar_fotos.py".
+Opção C: abra o site com ABRIR_SITE.bat. Nesse modo a lista é lida direto da pasta, sem precisar atualizar.
+Depois suba os arquivos de novo para a hospedagem (se houver).
+
+PREÇO: edite o arquivo preco.txt (ex.: R$ 3,00) e rode o ATUALIZAR de novo.
+
+IMPORTANTE: as fotos da pasta ficam acessíveis pelo endereço do arquivo. Use cópias reduzidas (1600 px) no site e guarde os originais fora dele.

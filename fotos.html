@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotos | Focus Moments Fotografia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="galeria">
+<header class="nav">
+  <a href="index.html"><img src="logo.png" alt="Focus Moments Fotografia"></a>
+  <nav><ul><li><a href="index.html">Início</a></li><li><a href="fotos.html" aria-current="page">Fotos</a></li><li><a href="index.html#contato">Contato</a></li></ul></nav>
+</header>
+<main>
+<div class="topo">
+  <h1 style="font-size:clamp(1.8rem,4vw,2.8rem)">Fotos</h1>
+  <p>Clique na foto para ampliar. Para comprar, toque em “Comprar” e o pedido abre no WhatsApp. A foto sem marca d'água é enviada após o pagamento.</p>
+</div>
+<div class="abas" id="abas" role="tablist"></div>
+<div class="grade" id="grade"></div>
+<p class="vazio" id="vazio" hidden>Ainda não há fotos neste álbum. Volte em breve.</p>
+</main>
+<dialog id="zoom" aria-label="Foto ampliada">
+  <canvas id="zoomCanvas"></canvas>
+  <div class="barra"><span id="zoomTitulo"></span><span><a class="btn alt" id="zoomComprar" href="#" target="_blank" rel="noopener" style="padding:10px 20px">Comprar</a> <button class="btn alt" id="fechar" style="padding:10px 20px">Fechar</button></span></div>
+</dialog>
+<footer>© Focus Moments Fotografia · focusmoments11@gmail.com · (88) 99959-9985</footer>
+<script src="fotos.js"></script>
+<script>
+const FONE = "5588999599985", PRECO = window.PRECO || "", EXT = /\.(jpe?g|png|webp)$/i;
+const marca = new Image(); marca.src = "marca.png";
+const link = f => {
+  const url = new URL(encodeURI(f.arquivo), location.href).href;
+  const msg = "Olá! Quero comprar esta foto do álbum " + f.jogo + " (" + f.preco + "):\n" + url;
+  return "https://wa.me/" + FONE + "?text=" + encodeURIComponent(msg);
+};
+
+function desenhar(canvas, img, maxLado) {
+  const r = Math.min(1, maxLado / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = canvas.width = Math.round(img.naturalWidth * r), h = canvas.height = Math.round(img.naturalHeight * r);
+  const c = canvas.getContext("2d"); c.drawImage(img, 0, 0, w, h);
+  const mw = Math.max(140, w * 0.28), mh = mw * marca.naturalHeight / marca.naturalWidth;
+  c.save(); c.globalAlpha = 0.38; c.translate(w / 2, h / 2); c.rotate(-Math.PI / 8);
+  const d = Math.hypot(w, h);
+  for (let y = -d / 2; y < d / 2; y += mh * 2.1) for (let x = -d / 2; x < d / 2; x += mw * 1.5) c.drawImage(marca, x, y, mw, mh);
+  c.restore();
+}
+const carregar = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = encodeURI(src); });
+
+// Lê a lista de arquivos direto da pasta (funciona em servidores que mostram o conteúdo da pasta)
+async function listar(url) {
+  const r = await fetch(encodeURI(url), { cache: "no-store" }); if (!r.ok) throw 0;
+  const d = new DOMParser().parseFromString(await r.text(), "text/html");
+  return [...d.querySelectorAll("a")].map(a => a.getAttribute("href")).filter(h => h && !/^(\?|\/|\.\.|https?:|#)/.test(h)).map(decodeURIComponent);
+}
+async function automatico() {
+  const pastas = (await listar("fotos/")).filter(h => h.endsWith("/")).slice(0, 2); if (!pastas.length) throw 0;
+  const jogos = [];
+  for (const p of pastas) {
+    const nome = p.replace(/\/$/, "");
+    const arqs = (await listar("fotos/" + p)).filter(h => EXT.test(h));
+    jogos.push({ nome, fotos: arqs.map(a => ({ arquivo: "fotos/" + p + a, titulo: "Foto " + a.replace(/\.[^.]+$/, "").replace("IMG_", ""), preco: PRECO })) });
+  }
+  return jogos;
+}
+
+const grade = document.getElementById("grade"), abas = document.getElementById("abas"), zoom = document.getElementById("zoom"), vazio = document.getElementById("vazio");
+function mostrar(jogo, botao) {
+  abas.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b === botao));
+  grade.innerHTML = ""; vazio.hidden = jogo.fotos.length > 0;
+  jogo.fotos.forEach(f => {
+    f.jogo = jogo.nome;
+    const card = document.createElement("article"); card.className = "card";
+    const cv = document.createElement("canvas"); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", f.titulo); card.append(cv);
+    const info = document.createElement("div"); info.className = "info";
+    info.innerHTML = '<div><strong></strong><span></span></div><a class="btn alt" target="_blank" rel="noopener" style="padding:10px 18px">Comprar</a>';
+    info.querySelector("strong").textContent = f.titulo; info.querySelector("span").textContent = f.preco;
+    info.querySelector("a").href = link(f); card.append(info); grade.append(card);
+    carregar(f.arquivo).then(img => {
+      desenhar(cv, img, 700);
+      cv.addEventListener("click", () => {
+        desenhar(document.getElementById("zoomCanvas"), img, 1600);
+        document.getElementById("zoomTitulo").textContent = f.titulo + " · " + f.preco;
+        document.getElementById("zoomComprar").href = link(f); zoom.showModal();
+      });
+    }).catch(() => { info.querySelector("span").textContent = "Arquivo não encontrado"; });
+  });
+}
+async function iniciar() {
+  await marca.decode().catch(() => {});
+  let jogos; try { jogos = await automatico(); } catch (e) { jogos = window.JOGOS || []; }
+  jogos = jogos.slice(0, 2);
+  if (!jogos.length) { vazio.hidden = false; return; }
+  jogos.forEach((j, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.textContent = j.nome;
+    b.addEventListener("click", () => mostrar(j, b)); abas.append(b);
+    if (i === 0) mostrar(j, b);
+  });
+  if (jogos.length < 2) abas.hidden = true;
+}
+iniciar();
+document.getElementById("fechar").onclick = () => zoom.close();
+zoom.addEventListener("click", e => { if (e.target === zoom) zoom.close(); });
+document.addEventListener("contextmenu", e => { if (e.target.tagName === "CANVAS") e.preventDefault(); });
+</script>
+</body>
+</html>
