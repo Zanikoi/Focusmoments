@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto | Focus Moments Fotografia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>.ver{padding:5vh 6vw 8vh;text-align:center}.ver canvas{max-width:100%;max-height:78vh;width:auto;height:auto;background:#222}.ver p{color:#bbb;margin:1rem 0}</style>
+</head>
+<body class="galeria">
+<header class="nav">
+  <a href="index.html"><img src="logo.png" alt="Focus Moments Fotografia"></a>
+  <nav><ul><li><a href="index.html">Início</a></li><li><a href="fotos.html">Fotos</a></li><li><a href="index.html#contato">Contato</a></li></ul></nav>
+</header>
+<main class="ver">
+  <canvas id="c" role="img" aria-label="Foto com marca d'água"></canvas>
+  <p id="msg"></p>
+  <a class="btn alt" href="fotos.html">Ver todas as fotos</a>
+</main>
+<footer>© Focus Moments Fotografia · focusmoments11@gmail.com · (88) 99959-9985</footer>
+<script>
+const marca = new Image(); marca.src = "marca.png";
+const msg = document.getElementById("msg");
+const arq = new URLSearchParams(location.search).get("foto") || "";
+// só aceita arquivos da pasta "fotos"
+const ok = /^fotos\/[^?#]+\.(jpe?g|png|webp)$/i.test(arq) && !arq.includes("..");
+function desenhar(canvas, img, maxLado) {
+  const r = Math.min(1, maxLado / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = canvas.width = Math.round(img.naturalWidth * r), h = canvas.height = Math.round(img.naturalHeight * r);
+  const c = canvas.getContext("2d"); c.drawImage(img, 0, 0, w, h);
+  const mw = Math.max(140, w * 0.28), mh = mw * marca.naturalHeight / marca.naturalWidth;
+  c.save(); c.globalAlpha = 0.38; c.translate(w / 2, h / 2); c.rotate(-Math.PI / 8);
+  const d = Math.hypot(w, h);
+  for (let y = -d / 2; y < d / 2; y += mh * 2.1) for (let x = -d / 2; x < d / 2; x += mw * 1.5) c.drawImage(marca, x, y, mw, mh);
+  c.restore();
+}
+(async () => {
+  if (!ok) { msg.textContent = "Foto não encontrada."; return; }
+  await marca.decode().catch(() => {});
+  const img = new Image();
+  img.onload = () => { desenhar(document.getElementById("c"), img, 1600); msg.textContent = arq.split("/").pop(); };
+  img.onerror = () => { msg.textContent = "Foto não encontrada."; };
+  img.src = encodeURI(arq);
+})();
+document.addEventListener("contextmenu", e => { if (e.target.tagName === "CANVAS") e.preventDefault(); });
+</script>
+</body>
+</html>

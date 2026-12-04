@@ -32,7 +32,7 @@
 const FONE = "5588999599985", PRECO = window.PRECO || "", EXT = /\.(jpe?g|png|webp)$/i;
 const marca = new Image(); marca.src = "marca.png";
 const link = f => {
-  const url = new URL(encodeURI(f.arquivo), location.href).href;
+  const url = new URL("ver.html?foto=" + encodeURIComponent(f.arquivo), location.href).href;
   const msg = "Olá! Quero comprar esta foto do álbum " + f.jogo + " (" + f.preco + "):\n" + url;
   return "https://wa.me/" + FONE + "?text=" + encodeURIComponent(msg);
 };
